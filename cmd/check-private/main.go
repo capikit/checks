@@ -2,9 +2,9 @@
 // and fails when it finds some: check-private.sh, beside this file, says what.
 // It needs sh and git, and runs in the folder of the repository.
 //
-//	go run github.com/capikit/checks/cmd/check-private origin/main HEAD
-//	go run github.com/capikit/checks/cmd/check-private all HEAD   # every commit there is:
-//	                                                           # before the first push
+//	go run github.com/capikit/checks/cmd/check-private@latest origin/main HEAD
+//	go run github.com/capikit/checks/cmd/check-private@latest all HEAD   # every commit there is:
+//	                                                                  # before the first push
 package main
 
 import (

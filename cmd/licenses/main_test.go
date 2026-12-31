@@ -111,3 +111,22 @@ func TestRun(t *testing.T) {
 		t.Errorf("%.300s", text)
 	}
 }
+
+// A program of the terminal, with no web interface and no notice of its own.
+func TestRunWithoutWeb(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv("GOFLAGS", "-buildvcs=false") // the folder of tests may be inside a repository
+	put(t, ".", map[string]string{"go.mod": "module example.test/tool\n\ngo 1.27\n", "main.go": "package main\n\nfunc main() {}\n"})
+	var b bytes.Buffer
+	if err := run(&b, "."); err != nil {
+		t.Fatal(err)
+	}
+	if text := b.String(); !strings.HasPrefix(text, "Go modules\n") || strings.Contains(text, "Web interface") {
+		t.Errorf("%.300s", text)
+	}
+	// A folder without its package.json is a mistake, not a program without one.
+	put(t, ".", map[string]string{web + "/src/app.html": ""})
+	if err := run(&b, "."); err == nil {
+		t.Error("the packages of the interface are not known, and no error")
+	}
+}

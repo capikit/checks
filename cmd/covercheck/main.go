@@ -3,7 +3,7 @@
 // covered, and the total coverage may not fall below the baseline file.
 //
 //	go test -coverprofile=cover.out ./...
-//	go run github.com/capikit/checks/cmd/covercheck -profile cover.out -base origin/main
+//	go run github.com/capikit/checks/cmd/covercheck@latest -profile cover.out -base origin/main
 //
 // Without -base only the total is checked (pushes to main).
 package main

@@ -3,10 +3,11 @@
 // of the web interface. It fails when one has no licence file it can find or
 // is under a licence that does not go with Apache-2.0.
 //
-//	go run github.com/capikit/checks/cmd/licenses [PACKAGE] > THIRD_PARTY_NOTICES.txt
+//	go run github.com/capikit/checks/cmd/licenses@latest [PACKAGE] > THIRD_PARTY_NOTICES.txt
 //
 // PACKAGE is the one of the binary: "." when it is not said. The text begins
-// with the NOTICE of the repository.
+// with the NOTICE of the repository, when there is one. The web interface is
+// the one of internal/ui/web, for a program that has it.
 package main
 
 import (
@@ -55,10 +56,12 @@ func run(w io.Writer, binary string) error {
 		return err
 	}
 	notice, err := os.ReadFile("NOTICE")
-	if err != nil {
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	fmt.Fprintf(w, "%s\n", bytes.TrimSpace(notice))
+	if len(notice) > 0 {
+		fmt.Fprintf(w, "%s\n\n\n", bytes.TrimSpace(notice))
+	}
 	return write(w, mods, pkgs)
 }
 
@@ -66,7 +69,13 @@ func write(w io.Writer, sections ...[]part) error {
 	titles := []string{"Go modules", "Web interface"}
 	var problems []error
 	for i, list := range sections {
-		fmt.Fprintf(w, "\n\n%s\n%s\n", titles[i], strings.Repeat("=", len(titles[i])))
+		if len(list) == 0 {
+			continue
+		}
+		if i > 0 {
+			fmt.Fprint(w, "\n\n")
+		}
+		fmt.Fprintf(w, "%s\n%s\n", titles[i], strings.Repeat("=", len(titles[i])))
 		for _, p := range list {
 			text, err := texts(p.dir)
 			if err != nil {
@@ -106,7 +115,8 @@ func goModules(binary string) ([]part, error) {
 	return sorted(seen), nil
 }
 
-// webPackages are the packages of the interface and what they need.
+// webPackages are the packages of the interface and what they need: none for a
+// program that has no folder of it.
 func webPackages(dir string) ([]part, error) {
 	type manifest struct {
 		Version         string            `json:"version"`
@@ -119,6 +129,9 @@ func webPackages(dir string) ([]part, error) {
 			err = json.Unmarshal(b, &m)
 		}
 		return m, err
+	}
+	if _, err := os.Stat(dir); errors.Is(err, os.ErrNotExist) {
+		return nil, nil
 	}
 	top, err := read(dir)
 	if err != nil {
